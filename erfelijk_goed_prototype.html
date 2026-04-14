@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Erfelijk Goed — Mid-Fi Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1a1a;
+  --ink2: #555;
+  --paper: #f5f1e8;
+  --paper2: #e8e3d6;
+  --paper3: #ddd8c8;
+  --border: 2.5px solid #1a1a1a;
+  --shadow: 3px 3px 0 #1a1a1a;
+  --hatch: repeating-linear-gradient(45deg,#ccc 0,#ccc 1px,#f0ece2 1px,#f0ece2 9px);
+  --font: 'Caveat', cursive;
+  --r: 4px 7px 5px 6px / 6px 4px 7px 5px;
+  --r2: 3px 5px 4px 6px / 5px 3px 6px 4px;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font)}
+html,body{height:100%;background:#c8c3b4}
+body{display:flex;justify-content:center;align-items:flex-start;padding:12px}
+#app{width:100%;max-width:460px;min-height:100vh;background:var(--paper);border:var(--border);box-shadow:5px 5px 0 #1a1a1a;border-radius:var(--r);position:relative;overflow:hidden;display:flex;flex-direction:column}
+
+/* ── TEST BAR ─────────────────────────────── */
+#test-bar{background:#1a1a1a;color:var(--paper);padding:7px 14px;font-size:.82rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+#test-bar .hhgoal{opacity:.75;font-size:.75rem;max-width:200px;line-height:1.2}
+#test-bar .screenstep{font-weight:700;white-space:nowrap}
+#test-bar button{background:transparent;border:1px solid rgba(245,241,232,.4);color:var(--paper);font-family:var(--font);font-size:.75rem;padding:2px 7px;cursor:pointer;border-radius:3px}
+#test-bar button:hover{background:rgba(255,255,255,.1)}
+
+/* ── PROGRESS DOTS ─────────────────────────── */
+#progress-dots{padding:8px 14px;background:var(--paper2);border-bottom:2px solid #ccc;display:flex;gap:6px;align-items:center;flex-shrink:0}
+.pdot{width:9px;height:9px;border:2px solid #999;border-radius:50%}
+.pdot.done{background:#999;border-color:#999}
+.pdot.active{background:#1a1a1a;border-color:#1a1a1a;transform:scale(1.3)}
+
+/* ── SCREEN BASE ────────────────────────────── */
+.screen{display:none;flex-direction:column;flex:1;overflow-y:auto}
+.screen.active{display:flex}
+.scr-pad{padding:18px 18px 24px}
+
+/* ── TYPOGRAPHY ─────────────────────────────── */
+h1{font-size:2rem;font-weight:700;line-height:1.1;color:var(--ink)}
+h2{font-size:1.55rem;font-weight:700;color:var(--ink)}
+h3{font-size:1.25rem;font-weight:600;color:var(--ink)}
+p{font-size:1.05rem;line-height:1.4;color:var(--ink)}
+.muted{color:var(--ink2);font-size:.95rem}
+.italic{font-style:italic}
+.big{font-size:1.3rem}
+
+/* ── SHARED COMPONENTS ─────────────────────── */
+.btn{font-family:var(--font);font-size:1.15rem;font-weight:600;padding:11px 20px;background:var(--paper);border:var(--border);border-radius:var(--r);cursor:pointer;box-shadow:var(--shadow);width:100%;display:block;text-align:center;color:var(--ink);transition:transform .1s,box-shadow .1s}
+.btn:hover:not(:disabled){background:var(--paper2)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #1a1a1a}
+.btn:disabled,.btn.off{opacity:.35;cursor:not-allowed;box-shadow:1px 1px 0 #999;border-color:#aaa;border-style:dashed}
+.btn-sm{font-size:.95rem;padding:7px 14px;width:auto;display:inline-block;box-shadow:2px 2px 0 #1a1a1a}
+.btn-back{font-size:.95rem;padding:6px 12px;width:auto;display:inline-flex;align-items:center;gap:4px;margin-bottom:14px;box-shadow:2px 2px 0 #1a1a1a;color:var(--ink2)}
+.btn-dark{background:#1a1a1a;color:var(--paper)}
+.btn-dark:hover:not(:disabled){background:#333}
+.ph{background:var(--hatch);border:2px solid #aaa;border-radius:3px;display:flex;align-items:center;justify-content:center;color:#999;font-size:.82rem;font-style:italic}
+.card{border:var(--border);border-radius:var(--r);padding:14px;background:var(--paper);box-shadow:var(--shadow);margin-bottom:12px}
+.card.sel{border-width:3.5px;background:var(--paper2)}
+.badge{display:inline-block;padding:3px 10px;border:2px solid #888;border-radius:20px;font-size:.88rem;color:var(--ink2);background:var(--paper2)}
+hr.dash{border:none;border-top:2px dashed #bbb;margin:14px 0}
+.section-lbl{font-size:.78rem;letter-spacing:.08em;color:var(--ink2);text-transform:uppercase;font-weight:700;margin-bottom:6px}
+.infostrip{display:flex;gap:12px;font-size:.92rem;color:var(--ink2);flex-wrap:wrap;margin:8px 0}
+.quote-block{border:2px solid #888;border-radius:4px;padding:13px;background:var(--paper2);margin:10px 0}
+.am-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.am-av{width:34px;height:34px;border-radius:50%;border:2px solid #1a1a1a;background:var(--hatch);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#888}
+.spacer{flex:1}
+
+/* ── SCREEN 1: INTRO ────────────────────────── */
+#s-intro{padding:0}
+.intro-vid{width:100%;height:210px;border-bottom:var(--border);position:relative;overflow:hidden}
+.intro-vid .ph{width:100%;height:100%;border:none;border-radius:0}
+.play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:var(--border);background:rgba(245,241,232,.92);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow);font-size:1.3rem;transition:transform .1s}
+.play-btn:hover{transform:translate(-50%,-50%) scale(1.08)}
+.vid-lbl{position:absolute;bottom:7px;left:9px;font-size:.72rem;font-style:italic;color:#999}
+.intro-body{padding:22px 18px 18px;flex:1;display:flex;flex-direction:column}
+.intro-quote{margin-bottom:20px}
+.intro-quote h1{font-size:2.1rem;margin-bottom:10px}
+.intro-quote p{font-size:1.1rem;color:var(--ink2)}
+.depot-hint{border-left:3px solid #bbb;padding:8px 12px;font-size:1rem;font-style:italic;color:var(--ink2);margin:14px 0}
+
+/* ── SCREEN 2: ARCHETYPE ────────────────────── */
+.arch-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0}
+.arch-card{border:var(--border);border-radius:var(--r2);padding:13px;cursor:pointer;background:var(--paper);box-shadow:var(--shadow);transition:transform .1s,box-shadow .1s;position:relative}
+.arch-card:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1a1a1a}
+.arch-card.sel{border-width:3.5px;background:var(--paper2)}
+.arch-card.sel::after{content:'✓';position:absolute;top:7px;right:9px;font-size:.95rem;font-weight:700}
+.arch-ico{width:30px;height:30px;border:2px solid #aaa;border-radius:50%;background:var(--hatch);margin-bottom:7px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.arch-name{font-size:1.15rem;font-weight:700;display:block;margin-bottom:3px}
+.arch-one{font-size:.92rem;color:var(--ink2)}
+
+/* ── SCREEN 3: PERSONAGE ────────────────────── */
+.per-card{border:var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);margin:12px 0}
+.per-img{width:100%;height:150px}
+.per-body{padding:14px}
+.per-name{font-size:1.8rem;font-weight:700;margin-bottom:3px}
+.per-sub{font-size:.95rem;color:var(--ink2);margin-bottom:9px}
+.per-story{font-size:1.05rem;font-style:italic;line-height:1.4}
+.lens-note{font-size:.9rem;color:var(--ink2);padding:6px 0;line-height:1.3}
+
+/* ── SCREEN 4: KAART ────────────────────────── */
+.map-wrap{border:var(--border);border-radius:4px;overflow:hidden;background:#e0ddd1;margin-bottom:10px;box-shadow:var(--shadow)}
+.map-wrap svg{display:block;width:100%}
+#pin-active{cursor:pointer}
+#pin-active circle{transition:r .15s}
+.era-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px;margin-bottom:10px}
+.era-tab{padding:5px 10px;border:2px solid #888;border-radius:16px;font-size:.82rem;white-space:nowrap;cursor:pointer;background:var(--paper);font-family:var(--font);transition:background .15s}
+.era-tab.act{border-color:#1a1a1a;border-width:2.5px;background:var(--paper2);font-weight:700}
+.coll-box{border:var(--border);border-radius:var(--r2);padding:11px;background:var(--paper2);margin-bottom:10px}
+.coll-row{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+.coll-it{width:42px;height:42px;border:2px dashed #aaa;border-radius:4px;background:var(--hatch);display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#aaa;position:relative}
+.coll-it.got{border-style:solid;border-color:#1a1a1a;background:var(--paper)}
+.coll-it.got::after{content:'✓';font-size:1rem;font-weight:700;color:#1a1a1a}
+.coll-it .coll-lbl{font-size:.6rem;color:#aaa;text-align:center;line-height:1.1}
+.prog-bar-wrap{margin:6px 0}
+.prog-bar{height:6px;background:#ccc;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:#1a1a1a;border-radius:3px;transition:width .4s}
+.soc-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+
+/* ── SCREEN 5: VONDST ───────────────────────── */
+.nacht-block{border-left:3px solid #aaa;padding:10px 13px;background:var(--paper2);margin:10px 0;border-radius:0 4px 4px 0}
+.nacht-block .nacht-lbl{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-bottom:5px;font-weight:700}
+.nacht-txt{font-size:1.1rem;font-style:italic;line-height:1.45;color:var(--ink)}
+.clue-row{display:flex;gap:6px;margin:10px 0}
+.clue-dot{width:14px;height:14px;border:2px solid #aaa;border-radius:50%}
+.clue-dot.got{background:#1a1a1a;border-color:#1a1a1a}
+
+/* ── SCREEN 6: QUEST ─────────────────────────── */
+.timer-box{border:3px solid #1a1a1a;border-radius:5px;padding:13px 16px;background:var(--paper2);margin-bottom:14px;box-shadow:var(--shadow);text-align:center}
+.timer-val{font-size:2.6rem;font-weight:700;line-height:1;color:var(--ink)}
+.timer-sub{font-size:.95rem;color:var(--ink2)}
+.timer-box.urgent{animation:shake .35s ease infinite;border-color:#555}
+.timer-box.urgent .timer-val{color:#1a1a1a}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-.5deg) translateX(-3px)}75%{transform:rotate(.5deg) translateX(3px)}}
+.q-prog{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.95rem;color:var(--ink2)}
+.qp-dot{width:13px;height:13px;border:2px solid #888;border-radius:50%}
+.qp-dot.on{background:#1a1a1a;border-color:#1a1a1a}
+.obj-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+.obj-card{border:2px solid #aaa;border-radius:4px;overflow:hidden;cursor:pointer;background:var(--paper);box-shadow:2px 2px 0 #aaa;transition:transform .1s,box-shadow .1s;position:relative}
+.obj-card:active{transform:translate(1px,1px)}
+.obj-card.sel{border:3px solid #1a1a1a;box-shadow:3px 3px 0 #1a1a1a}
+.obj-card.sel .obj-ph::after{content:'✓';position:absolute;top:5px;right:7px;font-size:1.1rem;font-weight:700;color:#1a1a1a}
+.obj-ph{height:65px;background:var(--hatch);border-bottom:2px solid #bbb;position:relative}
+.obj-nm{padding:5px 7px 2px;font-size:.98rem;font-weight:700}
+.obj-ds{padding:0 7px 7px;font-size:.78rem;color:var(--ink2)}
+
+/* ── SCREEN 7: HYPOTHESE ─────────────────────── */
+.ctx-bar{display:flex;align-items:center;gap:8px;padding:8px 11px;border:2px solid #aaa;border-radius:4px;background:var(--paper2);font-size:.92rem;margin-bottom:11px;color:var(--ink2)}
+.hyp-card{border:var(--border);border-radius:var(--r2);padding:13px;cursor:pointer;background:var(--paper);box-shadow:2px 2px 0 #1a1a1a;margin-bottom:9px;display:flex;gap:10px;align-items:flex-start;transition:transform .1s}
+.hyp-card:active{transform:translate(1px,1px)}
+.hyp-card.sel{border-width:3.5px;background:var(--paper2)}
+.radio{width:17px;height:17px;border:2.5px solid #888;border-radius:50%;flex-shrink:0;margin-top:2px;transition:all .15s}
+.radio.on{border-width:5px;border-color:#1a1a1a}
+.hyp-let{font-weight:700;font-size:1.05rem;flex-shrink:0}
+.hyp-txt{font-size:1rem;line-height:1.3;color:var(--ink)}
+.hint-box{border:2px dashed #bbb;border-radius:4px;padding:9px 12px;font-size:.9rem;color:var(--ink2);background:var(--paper2);margin:8px 0}
+.hint-box span{font-weight:700;color:var(--ink)}
+
+/* ── SCREEN 8: BIJDRAGE ──────────────────────── */
+.bijdrage-ta{width:100%;height:90px;padding:10px;border:var(--border);border-radius:4px;background:var(--paper);font-family:var(--font);font-size:1.05rem;resize:none;box-shadow:inset 2px 2px 0 #e0e0d0;margin-bottom:11px}
+.bijdrage-ta:focus{outline:none;border-width:3px}
+.alt-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.alt-b{padding:7px 11px;border:2px dashed #aaa;border-radius:4px;cursor:pointer;font-family:var(--font);font-size:.92rem;background:var(--paper);color:var(--ink2)}
+.alt-b:hover{border-color:#888;background:var(--paper2)}
+
+/* ── SCREEN 9: BELONING ──────────────────────── */
+.bel-card{border:3px solid #1a1a1a;border-radius:var(--r);padding:18px;background:var(--paper2);box-shadow:4px 4px 0 #1a1a1a;text-align:center;margin:14px 0}
+.bel-check{font-size:2.3rem;margin-bottom:8px}
+.bel-name{font-size:1.5rem;font-weight:700;margin-bottom:5px}
+.mini-map-svg{width:100%;display:block;border:2px solid #aaa;border-radius:4px;margin-top:12px}
+.bel-row{display:flex;gap:10px;margin-top:14px}
+.bel-row .btn{flex:1}
+
+/* ── MDA PANEL ───────────────────────────────── */
+#mda-btn{position:fixed;bottom:18px;right:18px;padding:9px 15px;font-family:var(--font);font-size:.95rem;font-weight:700;background:#1a1a1a;color:var(--paper);border:2px solid #1a1a1a;border-radius:var(--r2);cursor:pointer;box-shadow:3px 3px 0 #555;z-index:1001}
+#mda-btn:hover{background:#333}
+#mda-panel{position:fixed;bottom:62px;right:18px;width:270px;background:var(--paper);border:var(--border);border-radius:var(--r);box-shadow:var(--shadow);z-index:1000;display:none;overflow:hidden;max-height:70vh;overflow-y:auto}
+#mda-panel.open{display:block}
+.mda-hd{background:#1a1a1a;color:var(--paper);padding:9px 13px;font-size:.95rem;font-weight:700}
+.mda-bd{padding:11px}
+.mda-sec{margin-bottom:11px}
+.mda-sec-t{font-size:.78rem;font-weight:700;letter-spacing:.06em;padding-bottom:4px;border-bottom:1.5px dashed #bbb;margin-bottom:5px}
+.mda-sec-t.M{color:#1a1a1a}
+.mda-sec-t.D{color:#444}
+.mda-sec-t.A{color:#777}
+.mda-item{font-size:.88rem;color:var(--ink2);padding:2px 0 2px 11px;position:relative;line-height:1.3}
+.mda-item::before{content:'›';position:absolute;left:0;color:var(--ink)}
+
+/* ── SOCIAL POPUP ─────────────────────────────── */
+#soc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:1100;padding:20px}
+#soc-overlay.open{display:flex}
+.soc-box{background:var(--paper);border:var(--border);border-radius:var(--r);box-shadow:var(--shadow);width:100%;max-width:340px;overflow:hidden}
+.soc-hd{background:var(--paper2);padding:11px 14px;border-bottom:2px solid #1a1a1a;display:flex;justify-content:space-between;align-items:center}
+.soc-bd{padding:14px}
+.soc-entry{padding:9px 0;border-bottom:1px dashed #ccc}
+.soc-entry:last-child{border-bottom:none;padding-bottom:0}
+.soc-meta{font-size:.8rem;color:var(--ink2);margin-bottom:3px}
+.soc-txt{font-size:1rem;color:var(--ink);line-height:1.3}
+
+@media(min-width:520px){#app{margin:20px auto;min-height:auto;border-radius:var(--r)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TEST BAR -->
+  <div id="test-bar">
+    <div>
+      <div class="screenstep" id="step-lbl">Scherm 1/9 — Intro</div>
+      <div class="hhgoal" id="hh-lbl"></div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button onclick="resetApp()">↺ Herstart</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS DOTS -->
+  <div id="progress-dots">
+    <div class="pdot active" id="pd0"></div>
+    <div class="pdot" id="pd1"></div>
+    <div class="pdot" id="pd2"></div>
+    <div class="pdot" id="pd3"></div>
+    <div class="pdot" id="pd4"></div>
+    <div class="pdot" id="pd5"></div>
+    <div class="pdot" id="pd6"></div>
+    <div class="pdot" id="pd7"></div>
+    <div class="pdot" id="pd8"></div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 1 — INTRO
+  ══════════════════════════════════════════ -->
+  <div class="screen active" id="s-intro">
+    <div class="intro-vid">
+      <div class="ph" style="width:100%;height:100%;border:none;border-radius:0">
+        <div style="text-align:center">
+          <div style="font-size:.8rem;margin-bottom:4px">video placeholder</div>
+          <div style="font-size:.72rem;color:#bbb">depot · Archeo Master · 30 sec</div>
+        </div>
+      </div>
+      <div class="play-btn" onclick="handlePlayBtn(this)">▶</div>
+      <div class="vid-lbl">// placeholder video</div>
+    </div>
+    <div class="intro-body">
+      <div class="intro-quote">
+        <h1>"Er klopt<br>iets niet."</h1>
+        <div class="depot-hint">"Ergens onder Museum Arnhem staat een kamer zonder ramen. Daarin wachten duizend verhalen op iemand die ze leest."</div>
+        <p class="muted">Morgen verdwijnen ze voorgoed in een la.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" onclick="goTo('archetype')">Begin de ontdekking →</button>
+      <p class="muted italic" style="text-align:center;margin-top:8px;font-size:.82rem">↓ scrolt verder voor meer context</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 2 — ARCHETYPE KEUZE
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-archetype">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <h2 style="margin-bottom:4px">Wie ben jij<br>in dit verhaal?</h2>
+      <p class="muted" style="margin-bottom:2px">Kies de rol die bij jou past.</p>
+      <div class="arch-grid">
+        <div class="arch-card" id="ac-ontdekker" onclick="selectArch('ontdekker')">
+          <div class="arch-ico">🗺</div>
+          <span class="arch-name">Ontdekker</span>
+          <span class="arch-one">Jij gaat op pad.</span>
+        </div>
+        <div class="arch-card" id="ac-speurder" onclick="selectArch('speurder')">
+          <div class="arch-ico">🔍</div>
+          <span class="arch-name">Speurder</span>
+          <span class="arch-one">Jij vraagt door.</span>
+        </div>
+        <div class="arch-card" id="ac-denker" onclick="selectArch('denker')">
+          <div class="arch-ico">🧩</div>
+          <span class="arch-name">Denker</span>
+          <span class="arch-one">Jij lost het op.</span>
+        </div>
+        <div class="arch-card" id="ac-maker" onclick="selectArch('maker')">
+          <div class="arch-ico">✏️</div>
+          <span class="arch-name">Maker</span>
+          <span class="arch-one">Jij geeft betekenis.</span>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn off" id="btn-arch" onclick="goTo('personage')">Dit ben ik →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 3 — PERSONAGE
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-personage">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <h2 style="margin-bottom:2px">Jij bent...</h2>
+      <div class="per-card">
+        <div class="per-img ph"><div style="text-align:center"><div>// personage silhouet</div><div style="font-size:.7rem;color:#bbb">placeholder afbeelding</div></div></div>
+        <div class="per-body">
+          <div class="per-name" id="per-name">—</div>
+          <div class="per-sub" id="per-sub">—</div>
+          <div class="per-story italic" id="per-story">—</div>
+        </div>
+      </div>
+      <span class="badge" id="per-badge" style="margin-bottom:8px">Archetype: —</span>
+      <p class="lens-note">Dit is jouw <strong>lens</strong>. Via dit personage kijk jij naar de vondsten.</p>
+      <div class="spacer"></div>
+      <button class="btn" onclick="goTo('kaart')">Ga naar de kaart →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 4 — KAART OVERZICHT
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-kaart">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3>Arnhem in tijdlagen</h3>
+        <button class="btn-sm btn" onclick="openSocial()">💬 Bijdragen</button>
+      </div>
+
+      <!-- SVG MAP -->
+      <div class="map-wrap">
+        <svg viewBox="0 0 440 270" xmlns="http://www.w3.org/2000/svg" id="arnhem-map">
+          <!-- city bg -->
+          <rect width="440" height="270" fill="#dddad0"/>
+          <path d="M28,38 L388,28 L415,195 L380,248 L65,252 L22,195 Z" fill="#e8e4d8" stroke="#c8c4b8" stroke-width="1.5"/>
+          <!-- rijn -->
+          <path d="M0,222 Q70,208 140,228 Q210,245 290,222 Q355,210 440,230 L440,270 L0,270 Z" fill="#c0ccd4" stroke="#aabbc4" stroke-width="1.5"/>
+          <!-- roads -->
+          <line x1="215" y1="28" x2="215" y2="215" stroke="#ccc" stroke-width="6" stroke-linecap="round"/>
+          <line x1="28" y1="138" x2="415" y2="138" stroke="#ccc" stroke-width="6" stroke-linecap="round"/>
+          <line x1="85" y1="28" x2="138" y2="215" stroke="#d8d5cc" stroke-width="3"/>
+          <line x1="310" y1="28" x2="355" y2="215" stroke="#d8d5cc" stroke-width="3"/>
+          <!-- city label -->
+          <text x="195" y="120" text-anchor="middle" fill="#b8b4aa" font-size="13" font-family="Caveat" font-style="italic">Arnhem</text>
+          <!-- inactive pins -->
+          <circle cx="105" cy="155" r="6" fill="none" stroke="#999" stroke-width="2"/>
+          <circle cx="208" cy="95" r="6" fill="none" stroke="#999" stroke-width="2"/>
+          <circle cx="318" cy="78" r="6" fill="none" stroke="#999" stroke-width="2"/>
+          <circle cx="175" cy="185" r="6" fill="none" stroke="#999" stroke-width="2"/>
+          <!-- social bubbles -->
+          <g opacity=".55">
+            <circle cx="208" cy="95" r="11" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="208" y="99" text-anchor="middle" font-size="10" font-family="Caveat" fill="#888">💬</text>
+          </g>
+          <g opacity=".45">
+            <circle cx="318" cy="78" r="9" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="318" y="82" text-anchor="middle" font-size="9" font-family="Caveat" fill="#888">💬</text>
+          </g>
+          <!-- ACTIVE PIN: Schuytgraaf -->
+          <g id="pin-active" onclick="goTo('vondst')" style="cursor:pointer" title="Schuytgraaf — WO II 1944">
+            <circle id="pin-main" cx="358" cy="178" r="9" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="2"/>
+            <circle cx="358" cy="178" r="14" fill="none" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="3,3" opacity=".5">
+              <animate attributeName="r" values="9;15;9" dur="2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values=".5;0;.5" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <text x="358" y="182" text-anchor="middle" font-size="9" font-family="Caveat" fill="#f5f1e8" font-weight="bold">★</text>
+          </g>
+          <text id="pin-lbl" x="358" y="197" text-anchor="middle" font-size="9" font-family="Caveat" fill="#555">Schuytgraaf</text>
+          <!-- tooltip -->
+          <g id="map-tip">
+            <rect x="286" y="147" width="94" height="22" rx="3" fill="#1a1a1a" opacity=".85"/>
+            <text x="333" y="162" text-anchor="middle" font-size="9.5" font-family="Caveat" fill="#f5f1e8">Tik hier →</text>
+          </g>
+          <!-- lit pin (hidden by default) -->
+          <circle id="pin-lit" cx="358" cy="178" r="9" fill="#555" stroke="#1a1a1a" stroke-width="2" opacity="0" style="pointer-events:none"/>
+        </svg>
+      </div>
+
+      <!-- ERA FILTER -->
+      <div class="era-row">
+        <div class="era-tab" onclick="setEra(this)">Prehistorie</div>
+        <div class="era-tab" onclick="setEra(this)">Römeins</div>
+        <div class="era-tab" onclick="setEra(this)">Middeleeuwen</div>
+        <div class="era-tab" onclick="setEra(this)">1800s</div>
+        <div class="era-tab act" onclick="setEra(this)">★ WO II</div>
+        <div class="era-tab" onclick="setEra(this)">Modern</div>
+      </div>
+
+      <!-- COLLECTIE WIDGET -->
+      <div class="coll-box">
+        <div class="section-lbl">Mijn Collectie</div>
+        <div class="coll-row" id="coll-row">
+          <div class="coll-it got" title="Poolse baret — WOII"><span class="coll-lbl">baret</span></div>
+          <div class="coll-it" title="Bronzen ring — Röm."><span class="coll-lbl">ring</span></div>
+          <div class="coll-it"><span class="coll-lbl">pot</span></div>
+          <div class="coll-it"><span class="coll-lbl">ring</span></div>
+          <div class="coll-it"><span class="coll-lbl">···</span></div>
+        </div>
+        <div class="prog-bar-wrap">
+          <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:14%"></div></div>
+          <p class="muted" style="font-size:.8rem;margin-top:3px" id="prog-lbl">1 van 7 tijdvakken onderzocht</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 5 — VONDST DETAIL
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-vondst">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <button class="btn-back btn" onclick="goTo('kaart')">← Kaart</button>
+      <span class="badge" style="margin-bottom:10px;align-self:flex-start">◼ Tweede Wereldoorlog · 1944</span>
+      <div class="ph" style="width:100%;height:150px;margin-bottom:10px">// sfeerbeeld depot / Schuytgraaf</div>
+      <div class="quote-block">
+        <div class="am-head">
+          <div class="am-av">AM</div>
+          <strong>Archeo Master</strong>
+        </div>
+        <p style="margin-bottom:8px">"Poolse militaire baret. Gevonden: Schuytgraaf, september 2018. Twee sterren — misschien drie. Het derde embleem is half weggerot."</p>
+        <p><strong>"Dat is alles wat ik weet."</strong></p>
+      </div>
+      <div class="infostrip">
+        <span>📍 Schuytgraaf</span>
+        <span>🗓 Sept. 1944</span>
+        <span>🪖 Militair object</span>
+      </div>
+      <div class="nacht-block">
+        <div class="nacht-lbl">De nacht ervóór</div>
+        <div class="nacht-txt">"21 september 1944. Ik hoor stemmen buiten. Ze komen steeds dichterbij. Mijn handen trillen. Ik heb nog vijf minuten."</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" onclick="goTo('quest')">Speel de mini-quest →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 6 — MINI-QUEST "VERBERG HET"
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-quest">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <div class="quote-block" style="padding:9px 12px;margin-bottom:10px">
+        <div class="am-head" style="margin-bottom:4px">
+          <div class="am-av">AM</div>
+          <strong style="font-size:.95rem">Archeo Master</strong>
+        </div>
+        <p style="font-size:.95rem">"21 september. De stad wordt leeg. Wat verberg jij?"</p>
+      </div>
+
+      <!-- TIMER -->
+      <div class="timer-box" id="timer-box">
+        <div class="timer-val" id="timer-val">0:45</div>
+        <div class="timer-sub">Kies 3 objecten om te verbergen</div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="q-prog">
+        <div style="display:flex;gap:5px">
+          <div class="qp-dot" id="qd0"></div>
+          <div class="qp-dot" id="qd1"></div>
+          <div class="qp-dot" id="qd2"></div>
+        </div>
+        <span id="qprog-lbl">0 van 3 gekozen</span>
+      </div>
+
+      <!-- OBJECTS -->
+      <div class="obj-grid" id="obj-grid">
+        <div class="obj-card" id="oc-foto" onclick="toggleObj('foto')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Familiefoto</div>
+          <div class="obj-ds">Vervaagd, maar herkenbaar.</div>
+        </div>
+        <div class="obj-card" id="oc-dagboek" onclick="toggleObj('dagboek')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Dagboek</div>
+          <div class="obj-ds">Naam op omslag: L.</div>
+        </div>
+        <div class="obj-card" id="oc-medicijn" onclick="toggleObj('medicijn')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Medicijnflesje</div>
+          <div class="obj-ds">Vol. Kurk er nog op.</div>
+        </div>
+        <div class="obj-card" id="oc-geld" onclick="toggleObj('geld')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Geld</div>
+          <div class="obj-ds">Bankbiljetten, 1944.</div>
+        </div>
+        <div class="obj-card" id="oc-document" onclick="toggleObj('document')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Eigendomsbewijs</div>
+          <div class="obj-ds">Huis aan de Braamweg.</div>
+        </div>
+        <div class="obj-card" id="oc-ring" onclick="toggleObj('ring')">
+          <div class="obj-ph"></div>
+          <div class="obj-nm">Ring</div>
+          <div class="obj-ds">Goud. Inscriptie binnenin.</div>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn off" id="btn-quest" onclick="goTo('hypothese')">Dit verberg ik →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 7 — HYPOTHESE KEUZE
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-hypothese">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <button class="btn-back btn" onclick="goTo('quest')">← Terug</button>
+      <h2 style="margin-bottom:8px">Wat denk jij?</h2>
+      <div class="ctx-bar">
+        🪖 <span>Poolse baret · Schuytgraaf · 1944</span>
+      </div>
+      <p class="muted" style="margin-bottom:12px">"Er is geen fout antwoord. Jouw keuze opent een ander verhaal."</p>
+
+      <div class="hyp-card" id="hc-A" onclick="selectHyp('A')">
+        <div class="radio" id="rA"></div>
+        <div class="hyp-let">A</div>
+        <div class="hyp-txt">"De baret werd verloren tijdens de terugtocht op 25 september."</div>
+      </div>
+      <div class="hyp-card" id="hc-B" onclick="selectHyp('B')">
+        <div class="radio" id="rB"></div>
+        <div class="hyp-let">B</div>
+        <div class="hyp-txt">"De baret werd bewust achtergelaten als teken voor wie later zou komen."</div>
+      </div>
+      <div class="hyp-card" id="hc-C" onclick="selectHyp('C')">
+        <div class="radio" id="rC"></div>
+        <div class="hyp-let">C</div>
+        <div class="hyp-txt">"K.W. was geen officier — de sterren zijn fout aangebracht. Hij was soldaat zonder rang."</div>
+      </div>
+
+      <div class="hint-box" id="arch-hint">
+        💬 <span id="hint-txt">Kies eerst een archetype voor een persoonlijke hint.</span>
+      </div>
+
+      <div class="spacer"></div>
+      <button class="btn off" id="btn-hyp" onclick="goTo('bijdrage')">Dit is mijn antwoord →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 8 — BIJDRAGE
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-bijdrage">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <button class="btn-back btn" onclick="goTo('hypothese')">← Terug</button>
+      <div class="quote-block">
+        <div class="am-head">
+          <div class="am-av">AM</div>
+          <strong>Archeo Master</strong>
+        </div>
+        <p id="am-reactie">"Je hebt alle aanwijzingen. Maar de baret heeft nog geen naam. Zonder jou verdwijnt hij morgen. Voor altijd."</p>
+      </div>
+      <hr class="dash">
+      <h3 style="margin-bottom:4px">Nu is het jouw beurt.</h3>
+      <p style="margin-bottom:12px">Geef hem een naam. Dat is genoeg.</p>
+      <textarea class="bijdrage-ta" id="bijdrage-input" placeholder="Schrijf hier een naam of één zin..." oninput="checkBijdrage()"></textarea>
+      <div class="section-lbl">Of kies anders:</div>
+      <div class="alt-row">
+        <div class="alt-b">📸 Foto</div>
+        <div class="alt-b">🎙 Spreek in</div>
+        <div class="alt-b">👍 Stem mee</div>
+        <div class="alt-b">📋 Tijdlijn</div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn off" id="btn-bijdrage" onclick="submitBijdrage()">Zet hem op de kaart →</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       SCREEN 9 — BELONING
+  ══════════════════════════════════════════ -->
+  <div class="screen" id="s-beloning">
+    <div class="scr-pad" style="display:flex;flex-direction:column;flex:1">
+      <div class="bel-card">
+        <div class="bel-check">✓</div>
+        <div class="bel-name" id="bel-name">K.W. — door jou.</div>
+        <p style="margin-bottom:6px">"Arnhem is een stukje completer."</p>
+        <p class="muted" style="font-size:.9rem">Jouw bijdrage staat op de kaart.</p>
+        <!-- mini map -->
+        <svg class="mini-map-svg" viewBox="0 0 300 110">
+          <rect width="300" height="110" fill="#dddad0"/>
+          <path d="M20,12 L265,8 L280,85 L260,100 L40,100 L18,85 Z" fill="#e8e4d8" stroke="#ccc" stroke-width="1"/>
+          <path d="M0,88 Q80,78 150,90 Q220,100 300,88 L300,110 L0,110 Z" fill="#c0ccd4"/>
+          <circle cx="228" cy="65" r="7" fill="#555" stroke="#1a1a1a" stroke-width="2" id="mini-pin"/>
+          <text x="228" y="82" text-anchor="middle" font-size="8" font-family="Caveat" fill="#555">Schuytgraaf</text>
+          <text id="mini-pin-lbl" x="228" y="54" text-anchor="middle" font-size="7.5" font-family="Caveat" fill="#555" opacity="0"></text>
+        </svg>
+      </div>
+      <div class="quote-block" style="margin-top:0">
+        <div class="am-head">
+          <div class="am-av">AM</div>
+          <strong>Archeo Master</strong>
+        </div>
+        <p id="bel-quote">"Hij bestaat nu. Jij hebt dat gedaan."</p>
+      </div>
+      <div class="spacer"></div>
+      <div class="bel-row">
+        <button class="btn" onclick="goToKaart()">← Terug naar kaart</button>
+        <button class="btn btn-dark" style="flex:.6" onclick="alert('Deel functie — placeholder')">Deel ↗</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MDA TOGGLE BUTTON -->
+<button id="mda-btn" onclick="toggleMDA()">MDA ▲</button>
+
+<!-- MDA PANEL -->
+<div id="mda-panel">
+  <div class="mda-hd">MDA Analyse — <span id="mda-screen-lbl">Intro</span></div>
+  <div class="mda-bd" id="mda-bd"></div>
+</div>
+
+<!-- SOCIAL POPUP -->
+<div id="soc-overlay">
+  <div class="soc-box">
+    <div class="soc-hd">
+      <strong>💬 Bijdragen van anderen</strong>
+      <button class="btn-sm btn" onclick="closeSocial()" style="padding:4px 9px;font-size:.9rem">× Sluit</button>
+    </div>
+    <div class="soc-bd">
+      <div class="soc-entry">
+        <div class="soc-meta">door <strong>Nadia</strong> · Römeinse tijd</div>
+        <div class="soc-txt">"Marcus. Hij begroef zijn ring op de dag dat hij wist dat hij nooit terug zou keren."</div>
+      </div>
+      <div class="soc-entry">
+        <div class="soc-meta">door <strong>Sem</strong> · WO II · Schuytgraaf</div>
+        <div class="soc-txt">"K.W. was een luitenant van de Poolse Brigade bij Driel. De baret liet hij bewust achter."</div>
+      </div>
+      <div class="soc-entry">
+        <div class="soc-meta">door <strong>Hannah</strong> · Vroege Middeleeuwen</div>
+        <div class="soc-txt">"Aldburg. De ring is van haar — ze begroef hem bij haar hond. Dat was haar afscheid."</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════ */
+const state = {
+  screen: 'intro',
+  archetype: null,
+  questSelected: [],
+  hypothesis: null,
+  contribution: '',
+  timerValue: 45,
+  timerInterval: null,
+  pinLit: false,
+  mdaOpen: false
+};
+
+const SCREENS = ['intro','archetype','personage','kaart','vondst','quest','hypothese','bijdrage','beloning'];
+
+/* ════════════════════════════════════════════
+   ARCHETYPE DATA
+════════════════════════════════════════════ */
+const ARCH = {
+  ontdekker: {
+    naam:'Marcus', functie:'Grenswacht',
+    sub:'Römeinse tijd · ca. 200 n.Chr.',
+    story:'"Ver van huis. Langs de Rijn. Hij kende elke route, elke steen van de grens. Maar vanavond raakte hij iets kwijt."',
+    badge:'Archetype: Ontdekker',
+    hint:'Als <b>Ontdekker</b>: de locatie vertelt méér dan het object zelf. Waar lag de baret precies?'
+  },
+  speurder: {
+    naam:'Lies', functie:'Bewoner',
+    sub:'Tweede Wereldoorlog · 1944',
+    story:'"Ze kende elke steeg van de Braamweg. Op 25 september moest ze alles achterlaten. Ze had vijf minuten."',
+    badge:'Archetype: Speurder',
+    hint:'Als <b>Speurder</b>: let op wat ontbreekt, niet alleen op wat er staat. De derde ster is weg.'
+  },
+  denker: {
+    naam:'Zuster Margaretha', functie:'Non',
+    sub:'Late Middeleeuwen · ca. 1450',
+    story:'"Ze bewaarde alles wat het klooster bezat. Drie weken voor de sluiting verdween haar grape. Niemand begreep waarom."',
+    badge:'Archetype: Denker',
+    hint:'Als <b>Denker</b>: vergelijk de data. Kloppen de jaartallen? September 1944 — wat weten we van de Poolse Brigade?'
+  },
+  maker: {
+    naam:'Jos', functie:'Metselaar',
+    sub:'Moderne tijd · 1983',
+    story:'"Hij bouwde de aanbouw van Musis Sacrum. In de kruipruimte liet hij een spoor achter. Bewust."',
+    badge:'Archetype: Maker',
+    hint:'Als <b>Maker</b>: welk verhaal wil jij dat dit wordt? Jouw keuze bepaalt het.'
+  }
+};
+
+/* ════════════════════════════════════════════
+   MDA DATA PER SCHERM
+════════════════════════════════════════════ */
+const MDA = {
+  intro:{
+    label:'Intro / Landing',
+    M:['Scroll-mechanisme (verhaal onthullen)','Video-autoplay trigger (30 sec)'],
+    D:['Nieuwsgierigheid door mysterie ("er klopt iets niet")','Pull-effect: scrollt onthult meer context'],
+    A:['Verwondering: depot-sfeer, donkere kamer','Spanning: "morgen verdwijnt hij voorgoed"']
+  },
+  archetype:{
+    label:'Archetype Keuze',
+    M:['Selectie-mechanisme (1 van 4)','Disabled button → activeert na selectie','State-switch: kaart krijgt dikke rand + ✓'],
+    D:['Agency: "dit ben ik" — directe identiteitskeuze','Commitment-effect: keuze voelt definitief'],
+    A:['Identificatie: rol voelt persoonlijk aan','Anticipatie voor het avontuur']
+  },
+  personage:{
+    label:'Personage Ontvangst',
+    M:['Personage-toewijzing op basis van archetype','Deeplink-trigger naar Experience Builder'],
+    D:['Ownership: personage hoort bij jou','Lens-mechanisme: kijk via dit personage'],
+    A:['Identificatie: "ik ben Marcus/Lies/..."','Emotionele ingang via kort persoonlijk verhaal']
+  },
+  kaart:{
+    label:'Kaart Overzicht',
+    M:['Pin-systeem (actief / inactief)','Tijdvak-filter tabs','Collectie-widget (voortgang)','Sociale kaartlaag (bijdragen anderen)'],
+    D:['Curiosity loop: grijze pins nodigen uit','Sociale vergelijking: anderen deden al iets','Progressie: fill-bar motiveert'],
+    A:['Verwondering: "alles onder mijn stad?"','Discovery: open-world gevoel']
+  },
+  vondst:{
+    label:'Vondst Detail',
+    M:['Archeo Master quote-block','Nacht ervóór tekst-reveal','Info-strip (locatie, jaar, type)'],
+    D:['Mystery deepens: "dat is alles wat ik weet"','Empathie-trigger via ik-perspectief'],
+    A:['Spanning: de klok tikt (nacht ervóór)','Identificatie: ik-perspectief trekt naar binnen']
+  },
+  quest:{
+    label:'Mini-Quest "Verberg Het"',
+    M:['Timer countdown (45s, urgentie-animatie <10s)','Object-selectie: max 3 van 6','Button: disabled → actief na 3 keuzes','Timer-out: forceert actie'],
+    D:['Urgentie: timer bouwt stress op','Dilemma: welke 3 van de 6? Elk verlies voelt echt','Automatische beslissing bij timer-out'],
+    A:['Spanning / fear of loss: stad staat in brand','Immersie: "ik BEN de bewoner"','Empathie: voelen wat het was om dit te kiezen']
+  },
+  hypothese:{
+    label:'Hypothese Keuze',
+    M:['A/B/C keuze-mechanisme','Archetype-specifieke hint (ander per rol)','Geen fout antwoord — elk pad opent verhaal'],
+    D:['Agency: keuze voelt betekenisvol','Personage-lens: archetype-hint kleurt de keuze'],
+    A:['Identificatie: "ik kies als Marcus/Lies"','Betrokkenheid: ik draag bij aan het verhaal']
+  },
+  bijdrage:{
+    label:'Bijdrage Leveren',
+    M:['Tekst-input (of alternatief: foto/stem/stem)','Submit-knop disabled → activeert bij input','Feature Layer update (gesimuleerd)'],
+    D:['Eigenaarschap: mijn naam staat er straks op','Commitment: typen = investeren'],
+    A:['Zingeving (Submission): "ik heb dit gedaan"','Trots: bijdrage is permanent zichtbaar']
+  },
+  beloning:{
+    label:'Beloning & Eigenaarschap',
+    M:['Pin-kleur update (grijs → donker)','Naam-label verschijnt op mini-kaart','Sociale kaartlaag update gesimuleerd'],
+    D:['Zichtbare impact: kaart is completer door mij','Sluiting: verhaal is af'],
+    A:['Zingeving: "hij bestaat nu"','Trots / fellowship: stad is completer']
+  }
+};
+
+/* ════════════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════════════ */
+function goTo(name) {
+  // Stop timer if leaving quest
+  if (state.screen === 'quest' && state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+  // Hide all
+  SCREENS.forEach(s => {
+    const el = document.getElementById('s-' + s);
+    if (el) el.classList.remove('active');
+  });
+  // Show target
+  const target = document.getElementById('s-' + name);
+  if (target) target.classList.add('active');
+  state.screen = name;
+
+  // Update UI
+  updateProgressBar();
+  updateTestBar();
+  updateMDAPanel();
+
+  // Screen-specific init
+  if (name === 'personage') initPersonage();
+  if (name === 'quest') initQuest();
+  if (name === 'hypothese') initHypothese();
+  if (name === 'bijdrage') initBijdrage();
+  if (name === 'beloning') initBeloning();
+  if (name === 'kaart' && state.pinLit) lightPin();
+
+  // Scroll top
+  target.scrollTop = 0;
+}
+
+function goToKaart() {
+  // After contribution, kaart shows lit pin
+  state.pinLit = true;
+  goTo('kaart');
+  lightPin();
+}
+
+function lightPin() {
+  const litCircle = document.getElementById('pin-lit');
+  if (litCircle) {
+    litCircle.setAttribute('opacity', '1');
+  }
+  const tip = document.getElementById('map-tip');
+  if (tip) tip.style.display = 'none';
+  // Update collectie
+  const items = document.querySelectorAll('.coll-it');
+  if (items[0]) items[0].classList.add('got');
+  // Update progress
+  const prog = document.getElementById('prog-fill');
+  if (prog) prog.style.width = '28%';
+  const lbl = document.getElementById('prog-lbl');
+  if (lbl) lbl.textContent = '2 van 7 tijdvakken onderzocht';
+}
+
+/* ════════════════════════════════════════════
+   PROGRESS BAR & TEST BAR
+════════════════════════════════════════════ */
+const HH_LABELS = {
+  intro: '',
+  archetype: 'HH Test 1 — Onboarding: is de flow intuïtief?',
+  personage: 'HH Test 1 — Onboarding: begrijpen ze de "lens"?',
+  kaart: 'HH Test 3 — Collectie-widget · HH Test 4 — Sociale kaart',
+  vondst: 'Narratief — emotionele ingang',
+  quest: 'HH Test 2 — Urgentie: voelen ze de tijdsdruk?',
+  hypothese: 'HH Test 1 — Agency: voelt de keuze betekenisvol?',
+  bijdrage: 'HH Test 3 — Eigenaarschap: willen ze bijdragen?',
+  beloning: 'HH Test 3 — Eigenaarschap: trots/zingeving?'
+};
+
+function updateTestBar() {
+  const idx = SCREENS.indexOf(state.screen);
+  document.getElementById('step-lbl').textContent = `Scherm ${idx+1}/9 — ${state.screen.charAt(0).toUpperCase()+state.screen.slice(1)}`;
+  const hh = document.getElementById('hh-lbl');
+  hh.textContent = HH_LABELS[state.screen] || '';
+}
+
+function updateProgressBar() {
+  const idx = SCREENS.indexOf(state.screen);
+  SCREENS.forEach((s, i) => {
+    const dot = document.getElementById('pd' + i);
+    if (!dot) return;
+    dot.classList.remove('active','done');
+    if (i < idx) dot.classList.add('done');
+    else if (i === idx) dot.classList.add('active');
+  });
+}
+
+/* ════════════════════════════════════════════
+   SCREEN LOGIC
+════════════════════════════════════════════ */
+
+// Archetype selection
+function selectArch(key) {
+  state.archetype = key;
+  document.querySelectorAll('.arch-card').forEach(c => c.classList.remove('sel'));
+  const card = document.getElementById('ac-' + key);
+  if (card) card.classList.add('sel');
+  const btn = document.getElementById('btn-arch');
+  if (btn) { btn.classList.remove('off'); btn.removeAttribute('disabled'); }
+}
+
+// Personage screen
+function initPersonage() {
+  const a = ARCH[state.archetype] || ARCH.speurder;
+  document.getElementById('per-name').textContent = a.naam;
+  document.getElementById('per-sub').textContent = a.sub;
+  document.getElementById('per-story').textContent = a.story.replace(/"/g, '');
+  document.getElementById('per-badge').textContent = a.badge;
+}
+
+// Mini-quest timer
+function initQuest() {
+  state.questSelected = [];
+  state.timerValue = 45;
+  // Reset UI
+  ['foto','dagboek','medicijn','geld','document','ring'].forEach(id => {
+    const el = document.getElementById('oc-' + id);
+    if (el) el.classList.remove('sel');
+  });
+  [0,1,2].forEach(i => {
+    const dot = document.getElementById('qd' + i);
+    if (dot) dot.classList.remove('on');
+  });
+  document.getElementById('qprog-lbl').textContent = '0 van 3 gekozen';
+  document.getElementById('btn-quest').classList.add('off');
+  const tbox = document.getElementById('timer-box');
+  if (tbox) tbox.classList.remove('urgent');
+  updateTimerDisplay();
+  // Start timer
+  state.timerInterval = setInterval(tickTimer, 1000);
+}
+
+function tickTimer() {
+  state.timerValue--;
+  updateTimerDisplay();
+  const tbox = document.getElementById('timer-box');
+  if (state.timerValue <= 10 && tbox) tbox.classList.add('urgent');
+  if (state.timerValue <= 0) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+    // Force enable button
+    const btn = document.getElementById('btn-quest');
+    if (btn) { btn.classList.remove('off'); btn.removeAttribute('disabled'); btn.textContent = 'Tijd is om — kies nu! →'; }
+  }
+}
+
+function updateTimerDisplay() {
+  const mins = Math.floor(state.timerValue / 60);
+  const secs = state.timerValue % 60;
+  const el = document.getElementById('timer-val');
+  if (el) el.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+}
+
+function toggleObj(id) {
+  if (state.timerValue <= 0) return; // timer done, auto-enable
+  const el = document.getElementById('oc-' + id);
+  if (!el) return;
+  const already = state.questSelected.includes(id);
+  if (!already && state.questSelected.length >= 3) return; // max 3
+
+  if (already) {
+    state.questSelected = state.questSelected.filter(x => x !== id);
+    el.classList.remove('sel');
+  } else {
+    state.questSelected.push(id);
+    el.classList.add('sel');
+  }
+  // Update progress dots
+  [0,1,2].forEach(i => {
+    const dot = document.getElementById('qd' + i);
+    if (dot) { dot.classList.toggle('on', i < state.questSelected.length); }
+  });
+  const lbl = document.getElementById('qprog-lbl');
+  if (lbl) lbl.textContent = `${state.questSelected.length} van 3 gekozen`;
+  // Enable button when 3 selected
+  const btn = document.getElementById('btn-quest');
+  if (btn) {
+    if (state.questSelected.length >= 3) {
+      btn.classList.remove('off'); btn.removeAttribute('disabled'); btn.textContent = 'Dit verberg ik →';
+    } else {
+      btn.classList.add('off');
+    }
+  }
+}
+
+// Hypothese
+function initHypothese() {
+  state.hypothesis = null;
+  ['A','B','C'].forEach(k => {
+    const hc = document.getElementById('hc-' + k);
+    const r = document.getElementById('r' + k);
+    if (hc) hc.classList.remove('sel');
+    if (r) r.classList.remove('on');
+  });
+  const btn = document.getElementById('btn-hyp');
+  if (btn) btn.classList.add('off');
+  // Show archetype hint
+  const a = ARCH[state.archetype];
+  const htxt = document.getElementById('hint-txt');
+  if (htxt && a) htxt.innerHTML = a.hint;
+}
+
+function selectHyp(key) {
+  state.hypothesis = key;
+  ['A','B','C'].forEach(k => {
+    const hc = document.getElementById('hc-' + k);
+    const r = document.getElementById('r' + k);
+    if (hc) hc.classList.toggle('sel', k === key);
+    if (r) r.classList.toggle('on', k === key);
+  });
+  const btn = document.getElementById('btn-hyp');
+  if (btn) { btn.classList.remove('off'); btn.removeAttribute('disabled'); }
+}
+
+// Bijdrage
+function initBijdrage() {
+  // Update AM reactie based on hypothesis
+  const AM_REACT = {
+    A:'"Verloren. Begrijpelijk in de chaos. Maar de inscriptie K.W. op de binnenkant suggereert iets persoonlijks..."',
+    B:'"Bewust achtergelaten. Dat past bij de locatie en de positie. K.W. wilde dat iemand dit zou vinden."',
+    C:'"Een soldaat zonder rang. Interessant. De inscriptie klopt dan met een gewoon persoon. Maar waarom die sterren?"'
+  };
+  const el = document.getElementById('am-reactie');
+  if (el && state.hypothesis) el.textContent = AM_REACT[state.hypothesis] || el.textContent;
+  const input = document.getElementById('bijdrage-input');
+  if (input) input.value = '';
+  const btn = document.getElementById('btn-bijdrage');
+  if (btn) btn.classList.add('off');
+}
+
+function checkBijdrage() {
+  const val = document.getElementById('bijdrage-input').value.trim();
+  state.contribution = val;
+  const btn = document.getElementById('btn-bijdrage');
+  if (btn) {
+    if (val.length > 0) { btn.classList.remove('off'); btn.removeAttribute('disabled'); }
+    else btn.classList.add('off');
+  }
+}
+
+function submitBijdrage() {
+  state.contribution = document.getElementById('bijdrage-input').value.trim();
+  goTo('beloning');
+}
+
+// Beloning
+function initBeloning() {
+  const name = state.contribution.split(' ')[0] || 'K.W.';
+  const belName = document.getElementById('bel-name');
+  if (belName) belName.textContent = `"${name}" — door jou.`;
+  const belQ = document.getElementById('bel-quote');
+  if (belQ) belQ.textContent = `"${name} bestaat nu. Jij hebt dat gedaan."`;
+  // Animate mini-map pin label
+  const miniLbl = document.getElementById('mini-pin-lbl');
+  if (miniLbl) {
+    miniLbl.textContent = `"${name}"`;
+    setTimeout(() => { miniLbl.setAttribute('opacity','1'); }, 400);
+  }
+  const miniPin = document.getElementById('mini-pin');
+  if (miniPin) { miniPin.setAttribute('fill','#1a1a1a'); }
+}
+
+/* ════════════════════════════════════════════
+   MAP INTERACTIONS
+════════════════════════════════════════════ */
+function setEra(el) {
+  document.querySelectorAll('.era-tab').forEach(t => t.classList.remove('act'));
+  el.classList.add('act');
+}
+
+function handlePlayBtn(btn) {
+  btn.textContent = '■';
+  btn.style.fontSize = '.9rem';
+  setTimeout(() => { btn.textContent = '▶'; btn.style.fontSize = '1.3rem'; }, 3000);
+}
+
+/* ════════════════════════════════════════════
+   MDA PANEL
+════════════════════════════════════════════ */
+function toggleMDA() {
+  state.mdaOpen = !state.mdaOpen;
+  const panel = document.getElementById('mda-panel');
+  panel.classList.toggle('open', state.mdaOpen);
+  document.getElementById('mda-btn').textContent = state.mdaOpen ? 'MDA ▼' : 'MDA ▲';
+  if (state.mdaOpen) updateMDAPanel();
+}
+
+function updateMDAPanel() {
+  const data = MDA[state.screen];
+  if (!data) return;
+  document.getElementById('mda-screen-lbl').textContent = data.label;
+  const bd = document.getElementById('mda-bd');
+  bd.innerHTML = `
+    <div class="mda-sec">
+      <div class="mda-sec-t M">⚙ MECHANICS — regels & systemen</div>
+      ${data.M.map(x => `<div class="mda-item">${x}</div>`).join('')}
+    </div>
+    <div class="mda-sec">
+      <div class="mda-sec-t D">⚡ DYNAMICS — gedrag dat ontstaat</div>
+      ${data.D.map(x => `<div class="mda-item">${x}</div>`).join('')}
+    </div>
+    <div class="mda-sec">
+      <div class="mda-sec-t A">✦ AESTHETICS — emotionele ervaring</div>
+      ${data.A.map(x => `<div class="mda-item">${x}</div>`).join('')}
+    </div>
+  `;
+}
+
+/* ════════════════════════════════════════════
+   SOCIAL POPUP
+════════════════════════════════════════════ */
+function openSocial() {
+  document.getElementById('soc-overlay').classList.add('open');
+}
+function closeSocial() {
+  document.getElementById('soc-overlay').classList.remove('open');
+}
+
+/* ════════════════════════════════════════════
+   RESET
+════════════════════════════════════════════ */
+function resetApp() {
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.archetype = null;
+  state.questSelected = [];
+  state.hypothesis = null;
+  state.contribution = '';
+  state.timerValue = 45;
+  state.timerInterval = null;
+  state.pinLit = false;
+  // Reset lit pin
+  const litPin = document.getElementById('pin-lit');
+  if (litPin) litPin.setAttribute('opacity','0');
+  const tip = document.getElementById('map-tip');
+  if (tip) tip.style.display = '';
+  // Reset arch cards
+  document.querySelectorAll('.arch-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById('btn-arch').classList.add('off');
+  goTo('intro');
+}
+
+/* ════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════ */
+updateTestBar();
+updateProgressBar();
+updateMDAPanel();
+</script>
+</body>
+</html>
